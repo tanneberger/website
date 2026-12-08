@@ -1,4 +1,4 @@
-{ lib, stdenv, nodejs, pnpm }:
+{ lib, stdenv, nodejs, pnpm, pnpmConfigHook, fetchPnpmDeps }:
 
 let
   manifest = lib.importJSON ./package.json;
@@ -11,17 +11,21 @@ stdenv.mkDerivation (finalAttrs: {
     filter = name: type: ((!lib.hasSuffix ".nix" name) && (builtins.dirOf name) != "node_modules");
     src = lib.cleanSource ./.;
   };
-
-  pnpmDeps = pnpm.fetchDeps {
+  pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
-    fetcherVersion = 1;
-    hash = "sha256-emuaFQEAuq2ZQc7STeh2JKCsDOFZjwExNszQ8THkv9g=";
+    fetcherVersion = 5;
+    hash = "sha256-onsTzRZa2SzYyzZ3gg6sT7jizPgLDa4p2qPiaaXB9ng="; # Clear temporarily to get the new hash
   };
-
-  nativeBuildInputs = [ nodejs pnpm.configHook ];
+  nativeBuildInputs = [
+    nodejs
+    pnpm
+    pnpmConfigHook
+  ];
 
   buildPhase = ''
-    pnpm run "build"
+    runHook preBuild
+    pnpm run build
+    runHook postBuild
   '';
 
   installPhase = ''
